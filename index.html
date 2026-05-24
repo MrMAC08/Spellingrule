@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Year 5/6 Spelling Strategy Engine</title>
+    <style>
+        :root {
+            --primary: #1e40af;
+            --primary-light: #3b82f6;
+            --primary-dark: #1e3a8a;
+            --success: #065f46;
+            --danger: #991b1b;
+            --background: #f1f5f9;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --text-light: #475569;
+            --border: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 24px 16px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 0 auto;
+            background: var(--surface);
+            padding: 32px;
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+            border-bottom: 3px solid var(--primary-light);
+            padding-bottom: 16px;
+        }
+
+        h1 { font-size: 1.85rem; font-weight: 800; color: var(--primary-dark); margin-bottom: 4px; }
+        p.subtitle { color: var(--text-light); font-size: 0.95rem; font-weight: 500; }
+
+        .setup-section, .lesson-card {
+            margin-bottom: 24px;
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .lesson-card {
+            border-left: 6px solid var(--primary-light);
+            background: #f0f7ff;
+        }
+
+        .lesson-rule-text {
+            font-size: 1.15rem;
+            line-height: 1.6;
+            color: #1e293b;
+            margin-bottom: 16px;
+        }
+
+        .lesson-example {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        h3 { margin-bottom: 12px; font-size: 1.1rem; color: var(--primary-dark); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .grid-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        @media(min-width: 600px) {
+            .grid-options { grid-template-columns: 1fr 1fr; }
+        }
+
+        .selectable-card {
+            border: 2px solid var(--border);
+            padding: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            background: white;
+            color: var(--text);
+            display: block;
+            text-align: left;
+        }
+
+        .selectable-card:hover { border-color: var(--primary-light); background: #f0f6ff; }
+        .selectable-card.active { border-color: var(--primary); background: #eff6ff; color: var(--primary-dark); box-shadow: inset 0 0 4px rgba(59,130,246,0.2); }
+
+        .quantity-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .qty-btn {
+            flex: 1;
+            background: white;
+            color: var(--text);
+            border: 2px solid var(--border);
+            padding: 14px 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s ease-in-out;
+        }
+        
+        .qty-btn.active { 
+            background: var(--text); 
+            color: white; 
+            border-color: var(--text); 
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 1.1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            outline: none;
+            margin-bottom: 4px;
+        }
+        input[type="text"]:focus { border-color: var(--primary-light); }
+
+        button.action-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px 28px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        button.action-btn:hover { background-color: var(--primary-dark); }
+
+        .card {
+            background: #f8fafc;
+            border-left: 5px solid var(--primary-light);
+            padding: 16px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .hidden { display: none !important; }
+
+        .scrambled-box {
+            display: inline-flex;
+            gap: 8px;
+            margin: 16px 0;
+            background: #f8fafc;
+            padding: 12px 20px;
+            border: 2px dashed var(--primary-light);
+            border-radius: 8px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .scrambled-box u {
+            text-decoration: underline;
+            text-decoration-color: var(--primary-light);
+            text-decoration-thickness: 3px;
+            text-underline-offset: 4px;
+            color: var(--primary-dark);
+            padding: 0 2px;
+        }
+
+        .clue-badge {
+            display: inline-block;
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .feedback-container {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+        .feedback-container.correct { background-color: #ecfdf5; color: var(--success); border: 2px solid #a7f3d0; }
+        .feedback-container.wrong { background-color: #fff1f2; color: var(--danger); border: 2px solid #fecdd3; }
+
+        .progress-container {
+            height: 8px;
+            background-color: #e2e8f0;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill { height: 100%; background-color: var(--primary-light); width: 0%; transition: width 0.3s ease; }
+
+        .early-stop-container {
+            margin-top: 32px;
+            padding-top: 16px;
+            border-top: 2px dashed var(--border);
+            text-align: center;
+        }
+
+        button.stop-btn {
+            background-color: transparent;
+            color: #ef4444;
+            border: 2px solid #ef4444;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button.stop-btn:hover { background-color: #ef4444; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Spelling Strategy Engine</h1>
+        <p class="subtitle">Year 5/6 Explicit Diagnostic Practice Framework</p>
+    </header>
+
+    <div id="setup-view">
+        <div class="setup-section">
+            <h3>Student Identification:</h3>
+            <input type="text" id="student-name" placeholder="Enter Student First & Last Name..." autocomplete="off">
+        </div>
+
+        <div class="setup-section">
+            <h3>1. Focus Diagnostic Unit:</h3>
+            <div class="grid-options" id="rule-grid">
+                <div class="selectable-card" data-rule="rule_soft_cg">List 47: Soft C & Soft G Phonology</div>
+                <div class="selectable-card" data-rule="rule_prefixes">List 49: Morphological Prefixes</div>
+                <div class="selectable-card" data-rule="rule_y_rule">List 52: Structural Y Suffix Frameworks</div>
+                <div class="selectable-card" data-rule="rule_sh_suffix">List 53: Suffix Shifts (-tion, -sion, -cian)</div>
+                <div class="selectable-card" data-rule="rule_silent_teams">List 54: Silent Digraph Units (wr, kn, sc, mb)</div>
+            </div>
+        </div>
+
+        <div class="setup-section">
+            <h3>2. Choose Session Volume:</h3>
+            <div class="quantity-row" id="qty-row">
+                <button type="button" class="qty-btn active" data-qty="10">10 Challenges</button>
+                <button type="button" class="qty-btn" data-qty="15">15 Challenges</button>
+                <button type="button" class="qty-btn" data-qty="20">20 Challenges</button>
+            </div>
+        </div>
+
+        <button type="button" class="action-btn" id="start-lesson-btn">Learn the Spelling Rule First</button>
+    </div>
+
+    <div id="lesson-view" class="hidden">
+        <h2 style="color: var(--primary-dark); margin-bottom: 12px;" id="lesson-title">Spelling Rule Lesson</h2>
+        <div class="lesson-card" id="lesson-content-area">
+            </div>
+        <button type="button" class="action-btn" id="start-practice-btn" style="background-color: #065f46;">I Understand the Rule - Start Practice Challenges!</button>
+    </div>
+
+    <div id="play-view" class="hidden">
+        <div class="progress-container"><div id="progress" class="progress-bar-fill"></div></div>
+        <div id="activity-node"></div>
+        <div id="feedback-node" class="hidden"></div>
+        <div style="margin-top: 20px;">
+            <button id="submit-next-btn" class="action-btn">Validate Solution Strategy</button>
+        </div>
+
+        <div class="early-stop-container">
+            <button type="button" class="stop-btn" id="early-stop-btn">
+                ⏱️ End Session & Log Metrics
+            </button>
+        </div>
+    </div>
+
+    <div id="score-view" class="hidden">
+        <h2>Focus Diagnostic Cycle Finalized!</h2>
+        <p id="score-summary-text" style="font-size: 1.3rem; margin: 15px 0; font-weight: bold; color: var(--primary-dark);"></p>
+        
+        <p style="color: var(--text); font-weight: bold; margin-bottom: 8px;">Analysis successfully compiled.</p>
+        <p style="color: var(--text-light); font-size: 0.95rem; margin-bottom: 24px;">Click the tracking confirmation button below to record the data directly into your dashboard.</p>
+        
+        <button id="submit-form-btn" style="background: #065f46; font-size: 1.25rem; padding: 16px; width: 100%; color: white; border: none; font-weight: bold; border-radius: 8px; cursor: pointer; transition: background 0.2s;">
+            👉 Log Performance Matrix to Central Google Sheet Dashboard
+        </button>
+        
+        <button type="button" class="action-btn" id="reload-page-btn" style="background: var(--text-light); margin-top: 14px;">Select Different Framework</button>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // 📝 TEACHING AND TESTING SOURCE DATA (ALIGNING WITH SCOPE AND SEQUENCE)
+    // =========================================================================
+    const lessonDatabase = {
+        rule_soft_cg: {
+            title: "List 47: Soft c and Soft g Rule",
+            rule: "When the letter <strong>c</strong> is followed by the letters <strong>e, i, or y</strong>, it changes from the hard /k/ (as in <em>can</em>) to the <strong>soft /s/</strong> (as in <em>city</em>).<br><br>When the letter <strong>g</strong> is followed by the letters <strong>e, i, or y</strong>, it changes from the hard /g/ (as in <em>got</em>) to the <strong>soft /j/</strong> (as in <em>magic</em>).",
+            examples: [
+                "Soft C: <strong>ci</strong>tizen, ambulance (ends in <strong>ce</strong>), gro<strong>ce</strong>ries, <strong>ce</strong>ntury",
+                "Soft G: <strong>ge</strong>ometry, <strong>gi</strong>raffe, <strong>ge</strong>nius, ve<strong>ge</strong>table"
+            ]
+        },
+        rule_prefixes: {
+            title: "List 49: Prefixes (Morphology)",
+            rule: "A <strong>prefix</strong> is a group of letters placed <strong>before the base</strong> of a word to change its meaning. Each prefix has its own meaning:<br>• <strong>mis</strong> = wrong<br>• <strong>pre</strong> = before<br>• <strong>sub</strong> = under<br>• <strong>semi</strong> = half<br>• <strong>multi</strong> = many",
+            examples: [
+                "mis + spell = <strong>misspell</strong> (keep both 's' letters!)",
+                "sub + marine = <strong>submarine</strong>",
+                "semi + circle = <strong>semicircle</strong>"
+            ]
+        },
+        rule_y_rule: {
+            title: "List 52: The Y Suffix Rule",
+            rule: "When adding a suffix to a word that ends in y, check the letter before it:<br>• <strong>Vowel + y:</strong> Just keep the y.<br>• <strong>Consonant + y:</strong> Change the y to an <strong>i</strong> (unless the suffix begins with i, then keep the y so you don't double it!).",
+            examples: [
+                "Vowel + y: delay + ed = <strong>delayed</strong>",
+                "Consonant + y: beauty + ful = <strong>beautiful</strong>",
+                "Exception (-ing): study + ing = <strong>studying</strong>"
+            ]
+        },
+        rule_sh_suffix: {
+            title: "List 53: More Suffixes (-tion, -sion, -cian)",
+            rule: "These suffixes are groups of letters placed <strong>after the base</strong> of a word to turn it into a noun. They all make a /sh/ sound but mean different things:<br>• <strong>-tion</strong> and <strong>-sion</strong> mean 'the act of, state of, or result of'.<br>• <strong>-cian</strong> means a person having a certain skill or art.",
+            examples: [
+                "pollution (state of being polluted)",
+                "explosion (from base word explode)",
+                "magician / electrician (a person with that skill)"
+            ]
+        },
+        rule_silent_teams: {
+            title: "List 54: Unusual Spelling Patterns",
+            rule: "Some pairs of letters stick together to make a single sound where one letter is completely quiet. In these tasks, you'll see these pairs kept together:<br>• <strong>wr</strong> makes the /r/ sound (the w is silent).<br>• <strong>kn</strong> makes the /n/ sound (the k is silent).<br>• <strong>sc</strong> makes the /s/ sound (the c is silent).<br>• <strong>mb</strong> makes the /m/ sound (the b is silent).",
+            examples: [
+                "<strong>wr</strong>ist, <strong>wr</strong>iggle",
+                "<strong>kn</strong>ead",
+                "<strong>sc</strong>ience, de<strong>sc</strong>end",
+                "bo<strong>mb</strong>, cli<strong>mb</strong>"
+            ]
+        }
+    };
+
+    const masterDatabase = {
+        rule_soft_cg: [
+            { type: "anagram", hint: "Soft C (/s/ sound before i)", context: "Sentence: 'The city council elected a new ________ to help solve local playground challenges.'", blocks: ["c", "i", "t", "i", "z", "e", "n"], answer: "citizen", rationale: "When c is followed by i, it transitions to the soft /s/ sound." },
+            { type: "anagram", hint: "Soft C (-ce pattern)", context: "Sentence: 'The hospital called an ________ immediately to move the patient.'", blocks: ["a", "m", "b", "u", "l", "a", "n", "<u>ce</u>"], answer: "ambulance", rationale: "The terminal letters '-ce' establish the quiet soft /s/ closure pattern." },
+            { type: "anagram", hint: "Soft C (c before e)", context: "Sentence: 'We bought fresh fruits and healthy ________ from the marketplace.'", blocks: ["g", "r", "o", "<u>ce</u>", "r", "i", "e", "s"], answer: "groceries", rationale: "The middle 'c' followed immediately by 'e' softens to an /s/ phoneme." },
+            { type: "anagram", hint: "Soft C (c before e)", context: "Sentence: 'The ancient historic museum had tools dating back a whole ________.'", blocks: ["<u>ce</u>", "n", "t", "u", "r", "y"], answer: "century", rationale: "The starting 'c' shifts directly into the soft /s/ sound due to the trailing 'e'." },
+            { type: "anagram", hint: "Soft G (g before e)", context: "Sentence: 'The math professor shared a challenging lesson about complex ________.'", blocks: ["<u>ge</u>", "o", "m", "e", "t", "r", "y"], answer: "geometry", rationale: "The initial 'g' alters to soft /j/ because it joins to the vowel 'e'." },
+            { type: "anagram", hint: "Soft G (-ge pattern)", context: "Sentence: 'A deep rocky ________ split the mountain ranges into two sides.'", blocks: ["g", "o", "r", "<u>ge</u>"], answer: "gorge", rationale: "The trailing 'g' followed by silent marker 'e' turns soft, creating the final /j/ sound." },
+            { type: "anagram", hint: "Soft G (g before i)", context: "Sentence: 'The zoo staff carefully monitored the health of the tall newborn ________.'", blocks: ["<u>gi</u>", "r", "a", "f", "f", "e"], answer: "giraffe", rationale: "The 'g' followed by 'i' signals the transformation to a soft /j/ phoneme." },
+            { type: "anagram", hint: "Soft G (g before e)", context: "Sentence: 'The brave young athlete proved to be an exceptionally talented ________.'", blocks: ["<u>ge</u>", "n", "i", "u", "s"], answer: "genius", rationale: "The vowel 'e' instantly guides the 'g' into its soft /j/ profile." },
+            { type: "anagram", hint: "Soft G (Soft and Hard combination)", context: "Sentence: 'The mountain view from the top peak was absolutely ________.'", blocks: ["<u>gi</u>", "g", "a", "n", "t", "i", "c"], answer: "gigantic", rationale: "The first 'g' makes the soft /j/ sound because of 'i', but the second 'g' stays hard because of 'a'." },
+            { type: "anagram", hint: "Soft G (g before e)", context: "Sentence: 'Eating a fresh green ________ with dinner supports a balanced lifestyle.'", blocks: ["v", "e", "<u>ge</u>", "t", "a", "b", "l", "e"], answer: "vegetable", rationale: "The internal 'g' transforms cleanly to soft /j/ when connected to an 'e'." }
+        ],
+        rule_prefixes: [
+            { type: "morphology", hint: "Prefix + Base Word", context: "Sentence: 'Be exceptionally careful when writing; if you miss a letter you might ________.'", base: "spell", affix: "mis-", answer: "misspell", rationale: "Prefix Rule: Keep both letters when attaching a prefix ending with the same letter the base begins with." },
+            { type: "morphology", hint: "Prefix + Base Word", context: "Sentence: 'The deep-sea team used a customized advanced ________ to study ocean vents.'", base: "marine", affix: "sub-", answer: "submarine", rationale: "The morpheme prefix 'sub-' means under or beneath." },
+            { type: "morphology", hint: "Prefix + Base Word", context: "Sentence: 'The archeology textbook contained images of majestic ________ artifacts.'", base: "historic", affix: "pre-", answer: "prehistoric", rationale: "The structural unit 'pre-' connects ahead of the base word to represent 'before'." },
+            { type: "morphology", hint: "Prefix + Base Word", context: "Sentence: 'We formed a perfect, uniform ________ on the floor for our science project.'", base: "circle", affix: "semi-", answer: "semicircle", rationale: "Attaching the prefix 'semi-' modifies the core base to signify exactly one-half structure." },
+            { type: "morphology", hint: "Prefix + Base Word", context: "Sentence: 'Our school community is beautifully diverse and highly ________.'", base: "cultural", affix: "multi-", answer: "multicultural", rationale: "The prefix unit 'multi-' blends perfectly with no structural hyphens to show abundance." },
+            { type: "morphology", hint: "Prefix + Base Word", context: "Sentence: 'He didn't mean to break it; it was just an accidental ________.'", base: "take", affix: "mis-", answer: "mistake", rationale: "The structural element 'mis-' marks the outcome directly as wrong or flawed." },
+            { type: "morphology", hint: "Prefix + Base Word", context: "Sentence: 'The complex lecture was hard to follow, causing many to completely ________.'", base: "understand", affix: "mis-", answer: "misunderstand", rationale: "Combine 'mis-' smoothly with 'understand' to map an erroneous state." }
+        ],
+        rule_y_rule: [
+            { type: "morphology", hint: "Y Rule (Consonant + y)", context: "Sentence: 'The landscape paintings displayed inside the hall were deeply ________.'", base: "beauty", affix: "-ful", answer: "beautiful", rationale: "Consonant + y structures change the 'y' directly to an 'i' prior to applying a standard suffix unit." },
+            { type: "morphology", hint: "Y Rule (Consonant + y)", context: "Sentence: 'The emergency research station is highly ________ on consistent power drops.'", base: "rely", affix: "-able", answer: "reliable", rationale: "The core base word 'rely' drops its ending consonant-y anchor into an 'i' before receiving the '-able' block." },
+            { type: "morphology", hint: "Y Rule (Consonant + y)", context: "Sentence: 'The archeology crew discovered ancient tools deep ________ in the clay valley.'", base: "bury", affix: "-ed", answer: "buried", rationale: "Base word 'bury' undergoes an internal structural shift from 'y' to 'i' when combined with standard past-tense vowel suffixes." },
+            { type: "morphology", hint: "Y Rule (Vowel + y)", context: "Sentence: 'The international transit flight was significantly ________ by high winds.'", base: "delay", affix: "-ed", answer: "delayed", rationale: "Vowel + y bases (like 'delay') preserve the 'y' character with absolutely no structural changes." },
+            { type: "morphology", hint: "Y Rule Exception", context: "Sentence: 'She is working intently in the library, completely absorbed in ________.'", base: "study", affix: "-ing", answer: "studying", rationale: "Exception Rule: Maintain the trailing 'y' if the suffix starts with 'i' to prevent an invalid double 'ii' sequence." },
+            { type: "morphology", hint: "Y Rule (Consonant + y)", context: "Sentence: 'Solving that complex logic equation was the ________ part of the tournament.'", base: "easy", affix: "-est", answer: "easiest", rationale: "'Easy' converts its terminal consonant-y into an 'i' before accommodating the vowel suffix unit '-est'." }
+        ],
+        rule_sh_suffix: [
+            { type: "anagram", hint: "Suffix Shifts (/sh/ sound spelled si)", context: "Sentence: 'The structural fault line caused a violent ________ on the highway.'", blocks: ["c", "o", "l", "l", "i", "<u>si</u>", "o", "n"], answer: "collision", rationale: "Roots terminating in a soft sound drop their trailing elements to accept the structural '-sion' format." },
+            { type: "anagram", hint: "Suffix Shifts (/sh/ sound spelled si)", context: "Sentence: 'The massive manufacturing line accident resulted in a huge gas ________.'", blocks: ["e", "x", "p", "l", "o", "<u>si</u>", "o", "n"], answer: "explosion", rationale: "The word 'explode' changes its terminal elements to receive the alternative soft sound representation '-sion'." },
+            { type: "anagram", hint: "Suffix Shifts (Professional -cian)", context: "Sentence: 'A brilliant industrial ________ arrived safely to reconfigure the main power grid.'", blocks: ["e", "l", "e", "c", "t", "r", "i", "<u>ci</u>", "a", "n"], answer: "electrician", rationale: "The targeted suffix block '-cian' explicitly identifies a person with a highly specialized skill or art form." },
+            { type: "anagram", hint: "Suffix Shifts (Professional -cian)", context: "Sentence: 'The talented stage ________ managed to vanish a bird instantly.'", blocks: ["m", "a", "g", "i", "<u>ci</u>", "a", "n"], answer: "magician", rationale: "Base word 'magic' transitions into a professional descriptor using the special unified suffix representation '-cian'." },
+            { type: "morphology", hint: "Suffix Shifts (-tion)", context: "Sentence: 'The heavy factory soot contributed to extensive environmental ________.'", base: "pollute", affix: "-tion", answer: "pollution", rationale: "Drop the ending vowel element of 'pollute' cleanly prior to attaching the structural noun suffix unit '-tion'." },
+            { type: "morphology", hint: "Suffix Shifts (-tion)", context: "Sentence: 'Our family received an official ________ to attend the science award presentation.'", base: "invite", affix: "-tion", answer: "invitation", rationale: "Core base word 'invite' shifts morphology structural tracks smoothly into the standard sound block '-tion'." }
+        ],
+        rule_silent_teams: [
+            { type: "anagram", hint: "Silent Team (wr as /r/)", context: "Sentence: 'The fallback medic wrapped a supportive compression band around her sprained ________.'", blocks: ["<u>wr</u>", "i", "s", "t"], answer: "wrist", rationale: "The initial digraph 'wr' functions as a unified single phoneme producing the precise sound /r/." },
+            { type: "anagram", hint: "Silent Team (wr as /r/)", context: "Sentence: 'The playful golden retriever puppy would excitedly ________ through the tall fence.'", blocks: ["<u>wr</u>", "i", "g", "g", "l", "e"], answer: "wriggle", rationale: "The starting team element 'wr' functions as a cohesive block, preserving the clean /r/ sound." },
+            { type: "anagram", hint: "Silent Team (kn as /n/)", context: "Sentence: 'The skilled artisan spent hours preparing to thoroughly ________ the heavy bread dough.'", blocks: ["<u>kn</u>", "e", "a", "d"], answer: "knead", rationale: "The digraph configuration 'kn' creates a single /n/ sound sequence, keeping the k silent." },
+            { type: "anagram", hint: "Silent Team (sc as /s/)", context: "Sentence: 'The university research department is exploring modern environmental ________.'", blocks: ["<u>sc</u>", "i", "e", "n", "<u>ce</u>"], answer: "science", rationale: "The complex combination team 'sc' joins to form a streamlined clean /s/ sound sequence." },
+            { type: "anagram", hint: "Silent Team (sc as /s/)", context: "Sentence: 'Old stone staircases inside the castle ruins began to gradually ________.'", blocks: ["d", "e", "<u>sc</u>", "e", "n", "d"], answer: "descend", rationale: "The silent element framework utilizes 'sc' to produce an unbroken soft /s/ audio delivery tracking." },
+            { type: "anagram", hint: "Silent Team (mb as /m/)", context: "Sentence: 'The demolition crew moved away safely before detonating the explosive ________.'", blocks: ["b", "o", "m", "<u>mb</u>"], answer: "bomb", rationale: "The terminal digraph pair 'mb' binds together cleanly, keeping the 'b' completely silent." },
+            { type: "anagram", hint: "Silent Team (mb as /m/)", context: "Sentence: 'He had to carefully crawl up the steep rock face to safely ________ the peak.'", blocks: ["c", "l", "i", "<u>mb</u>"], answer: "climb", rationale: "The ending consonant block 'mb' produces a singular /m/ profile, keeping the terminal letter silent." }
+        ]
+    };
+
+    // =========================================================================
+    // ⚙️ DESKTOP RUNTIME ENGINE
+    // =========================================================================
+    let targetRuleKey = "";
+    let sessionMaxQty = 10;
+    let quizPool = [];
+    let activeIndex = 0;
+    let scoreCounter = 0;
+    let runtimeState = "question";
+    let mistakeLog = []; 
+    let studentName = "";
+
+    document.addEventListener("DOMContentLoaded", function() {
+        // Focus Areas Selector
+        document.getElementById("rule-grid").addEventListener("click", function(e) {
+            const card = e.target.closest(".selectable-card");
+            if (!card) return;
+            document.querySelectorAll('.selectable-card').forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            targetRuleKey = card.getAttribute("data-rule");
+        });
+
+        // Quantity Trackers
+        document.getElementById("qty-row").addEventListener("click", function(e) {
+            const btn = e.target.closest(".qty-btn");
+            if (!btn) return;
+            document.querySelectorAll('.qty-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            sessionMaxQty = parseInt(btn.getAttribute("data-qty"), 10);
+        });
+
+        // App Navigation Button Triggers
+        document.getElementById("start-lesson-btn").addEventListener("click", handleInitializeLesson);
+        document.getElementById("start-practice-btn").addEventListener("click", startPracticeChallenges);
+        document.getElementById("submit-next-btn").addEventListener("click", processSessionButtonAction);
+        document.getElementById("early-stop-btn").addEventListener("click", handleEarlyExitForcing);
+        document.getElementById("reload-page-btn").addEventListener("click", () => location.reload());
+    });
+
+    function handleInitializeLesson() {
+        studentName = document.getElementById('student-name').value.trim();
+        if(!studentName) { alert("Please enter your name before beginning."); return; }
+        if(!targetRuleKey) { alert("Please select a spelling focus list."); return; }
+        
+        // Hide Step 1 Setup, show Step 2 Lesson View
+        document.getElementById('setup-view').classList.add('hidden');
+        document.getElementById('lesson-view').classList.remove('hidden');
+
+        // Load targeted lesson rules explicitly
+        const lessonInfo = lessonDatabase[targetRuleKey];
+        document.getElementById('lesson-title').innerText = lessonInfo.title;
+        
+        let contents = `<p class="lesson-rule-text">${lessonInfo.rule}</p>`;
+        contents += `<h3>Examples:</h3>`;
+        lessonInfo.examples.forEach(ex => {
+            contents += `<div class="lesson-example">${ex}</div>`;
+        });
+        document.getElementById('lesson-content-area').innerHTML = contents;
+    }
+
+    function startPracticeChallenges() {
+        let datasetSource = masterDatabase[targetRuleKey];
+        let randomizedPool = [...datasetSource].sort(() => 0.5 - Math.random());
+        quizPool = randomizedPool.slice(0, sessionMaxQty);
+        
+        activeIndex = 0;
+        scoreCounter = 0;
+        mistakeLog = [];
+
+        document.getElementById('lesson-view').classList.add('hidden');
+        document.getElementById('play-view').classList.remove('hidden');
+        renderActiveChallengeNode();
+    }
+
+    function renderActiveChallengeNode() {
+        runtimeState = "question";
+        document.getElementById('feedback-node').classList.add('hidden');
+        document.getElementById('submit-next-btn').innerText = "Validate Solution Strategy";
+
+        let visualRatio = (activeIndex / quizPool.length) * 100;
+        document.getElementById('progress').style.width = visualRatio + "%";
+
+        let activeItem = quizPool[activeIndex];
+        
+        let nodeTemplate = `<div class="card"><strong>Diagnostic Challenge ${activeIndex + 1} of ${quizPool.length}</strong></div>`;
+        nodeTemplate += `<div class="clue-badge">${activeItem.hint}</div>`;
+        nodeTemplate += `<p style="font-size: 1.2rem; font-weight: 600; margin-bottom: 16px; color:#1e293b;">${activeItem.context}</p>`;
+        
+        if(activeItem.type === "anagram") {
+            let blocksArray = [...activeItem.blocks].sort(() => 0.5 - Math.random());
+            nodeTemplate += `<p style="color: var(--text-light); font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">Unscramble the tiles to build the word:</p>`;
+            nodeTemplate += `<div style="text-align:center; margin-bottom: 16px;"><div class="scrambled-box">`;
+            blocksArray.forEach(blk => {
+                nodeTemplate += `<span>${blk}</span>`;
+            });
+            nodeTemplate += `</div></div>`;
+        } else if(activeItem.type === "morphology") {
+            nodeTemplate += `<p style="color: var(--text-light); font-size: 1rem; font-weight: 700; margin-bottom: 16px; background: #f0f4f8; padding: 12px; border-radius: 6px; display: inline-block;">`;
+            nodeTemplate += `Combine carefully: <strong style="color:var(--primary); font-size: 1.15rem;">${activeItem.base}</strong> + <strong style="color:var(--primary); font-size: 1.15rem;">${activeItem.affix}</strong>`;
+            nodeTemplate += `</p>`;
+        }
+
+        nodeTemplate += `<input type="text" id="text-response" autocomplete="off" placeholder="Type the correctly spelled word here..." style="text-align: center; font-weight:bold; letter-spacing:1px;">`;
+        document.getElementById('activity-node').innerHTML = nodeTemplate;
+
+        const inputField = document.getElementById('text-response');
+        inputField.focus();
+        inputField.addEventListener("keyup", function(e) {
+            if(e.key === 'Enter') processSessionButtonAction();
+        });
+    }
+
+    function processSessionButtonAction() {
+        if(runtimeState === "question") {
+            evaluateStudentStrategy();
+        } else {
+            activeIndex++;
+            if(activeIndex < quizPool.length) {
+                renderActiveChallengeNode();
+            } else {
+                compileFinalMetricsWindow();
+            }
+        }
+    }
+
+    function evaluateStudentStrategy() {
+        let activeItem = quizPool[activeIndex];
+        let inputField = document.getElementById('text-response');
+        let processedCleanInput = inputField.value.trim().toLowerCase();
+
+        if(!processedCleanInput) { alert("Please type your answer before submitting."); return; }
+
+        let targetVerificationString = activeItem.answer.toLowerCase();
+        let statusSuccess = (processedCleanInput === targetVerificationString);
+
+        if(statusSuccess) {
+            scoreCounter++;
+            mistakeLog.push(`Item ${activeIndex+1} (${activeItem.answer}): CORRECT`);
+        } else {
+            mistakeLog.push(`Item ${activeIndex+1} (${activeItem.answer}): ERROR [Submitted: '${processedCleanInput}']`);
+        }
+
+        let feedbackNode = document.getElementById('feedback-node');
+        feedbackNode.classList.remove('hidden');
+
+        if(statusSuccess) {
+            feedbackNode.className = "feedback-container correct";
+            feedbackNode.innerHTML = `<strong>✔ Correct! Excellent application of the rule:</strong><br>${activeItem.rationale}`;
+        } else {
+            feedbackNode.className = "feedback-container wrong";
+            feedbackNode.innerHTML = `<strong>❌ Not quite! Let's check the structural rule:</strong><br>Correct Spelling: <u style="font-size:1.1rem; font-weight:bold;">${activeItem.answer}</u><br>Your Answer: <u>${processedCleanInput}</u><br><br><strong>Rule Helper:</strong> ${activeItem.rationale}`;
+        }
+
+        runtimeState = "feedback";
+        document.getElementById('submit-next-btn').innerText = "Advance To Next Challenge";
+    }
+
+    function handleEarlyExitForcing() {
+        if(activeIndex === 0 && runtimeState === "question") {
+            if(!confirm("Terminate workout loop?")) return;
+        } else {
+            if(!confirm("This will save your current score and exit. Continue?")) return;
+        }
+
+        if(runtimeState === "question" && activeIndex < quizPool.length) {
+            mistakeLog.push(`Item ${activeIndex+1} (${quizPool[activeIndex].answer}): INCOMPLETE [Forced Interruption]`);
+        }
+        compileFinalMetricsWindow();
+    }
+
+    function compileFinalMetricsWindow() {
+        document.getElementById('play-view').classList.add('hidden');
+        document.getElementById('score-view').classList.remove('hidden');
+
+        let verifiedAttempts = activeIndex;
+        if(runtimeState === "feedback") verifiedAttempts += 1;
+        if(verifiedAttempts > quizPool.length) verifiedAttempts = quizPool.length;
+
+        const sessionPayloadString = `${scoreCounter}/${verifiedAttempts}`;
+        document.getElementById('score-summary-text').innerText = `Your Final Score: ${sessionPayloadString}`;
+
+        let aggregatedLogString = mistakeLog.join('\n');
+
+        const uriName = encodeURIComponent(studentName);
+        const uriRule = encodeURIComponent(targetRuleKey);
+        const uriScore = encodeURIComponent(sessionPayloadString);
+        const uriLog = encodeURIComponent(aggregatedLogString);
+
+        const dispatchDestinationMasterURL = `https://docs.google.com/forms/d/e/1FAIpQLSeIfr6BkNbXk_i9xAS6M3V1Q84Sm1LgOj8V8s-Y-OTpQ5a0BQ/viewform?usp=pp_url&entry.1179121400=${uriName}&entry.215190488=${uriRule}&entry.1275246528=${uriScore}&entry.826727036=${uriLog}`;
+
+        document.getElementById('submit-form-btn').onclick = function() {
+            window.open(dispatchDestinationMasterURL, '_blank');
+            location.reload();
+        };
+    }
+</script>
+
+</body>
+</html>
